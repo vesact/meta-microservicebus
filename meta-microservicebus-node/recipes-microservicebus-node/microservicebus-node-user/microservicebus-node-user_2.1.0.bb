@@ -27,7 +27,7 @@ MSB_SU_NAME ?= "msbsu"
 # Conditional dependencies
 MSB_DEP ?= ""
 
-S = "${WORKDIR}"
+S = "${UNPACKDIR}"
 DEPENDS += "openssl-native"
 EXCLUDE_FROM_WORLD = "1"
 
@@ -52,15 +52,15 @@ DIRFILES = "1"
 do_install () {
 
 	# Replace microservicebus parameters
-	sed -i -e 's:@MSB_NODE_GROUP@:${MSB_NODE_GROUP}:g' ${WORKDIR}/microservicebus-node-sudoers
+	sed -i -e 's:@MSB_NODE_GROUP@:${MSB_NODE_GROUP}:g' ${UNPACKDIR}/microservicebus-node-sudoers
 
 	# Install sudoers file
 	install -d ${D}${sysconfdir}/sudoers.d/
-	install -m 0644 ${WORKDIR}/microservicebus-node-sudoers ${D}${sysconfdir}/sudoers.d/
+	install -m 0644 ${UNPACKDIR}/microservicebus-node-sudoers ${D}${sysconfdir}/sudoers.d/
 
 	# Install msbsu file
-	sed -i -e 's:@MSB_SU_NAME@:${MSB_SU_NAME}:g' ${WORKDIR}/superuser
-	install -m 0644 ${WORKDIR}/superuser ${D}${sysconfdir}/sudoers.d/
+	sed -i -e 's:@MSB_SU_NAME@:${MSB_SU_NAME}:g' ${UNPACKDIR}/superuser
+	install -m 0644 ${UNPACKDIR}/superuser ${D}${sysconfdir}/sudoers.d/
 }
 
 FILES:${PN} = "${sysconfdir}/sudoers.d/"

@@ -90,11 +90,61 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=cc883f74a12beac0fd9a1809032541d0 \
                     file://node_modules/wmic/README.md;md5=7cd21e82cd206b77e0fff1217ae429df"
 
 SRC_URI = " \
-    npm://registry.npmjs.org/;package=microservicebus-node;version=${PV} \
-    npmsw://${THISDIR}/${BPN}/npm-shrinkwrap_4.1.0.json \
+    https://registry.npmjs.org/microservicebus-node/-/microservicebus-node-${PV}.tgz;name=main;subdir=${BP};striplevel=1 \
+    file://npm-shrinkwrap_4.1.0.json;subdir=${BP} \
     "
 
-S = "${WORKDIR}/npm"
+SRC_URI[main.sha512sum] = "de67e0f0f600dab3c0272db8ff21f6543f3dc3ad6360c2e7ef5c246cb483a12c95ed7fc36279266717399ff7c53abf43094e4d579afe01832450688632b32c80"
+
+S = "${UNPACKDIR}/${BP}"
+
+python () {
+    import base64
+    import json
+    import pathlib
+    import re
+    import urllib.parse
+
+    lockfile = os.path.join(d.getVar("THISDIR"), d.getVar("BPN"), "npm-shrinkwrap_4.1.0.json")
+    bb.parse.mark_dependency(d, lockfile)
+    with open(lockfile, encoding="utf-8") as source:
+        lock = json.load(source)
+    if lock.get("lockfileVersion") != 3:
+        bb.fatal("Unsupported microServiceBus npm lockfile version")
+    if lock.get("name") != d.getVar("BPN") or lock.get("version") != d.getVar("PV"):
+        bb.fatal("microServiceBus npm lockfile does not match the recipe")
+
+    for index, (location, package) in enumerate(sorted(lock["packages"].items())):
+        if not location or package.get("dev") or package.get("inBundle"):
+            continue
+        path = pathlib.PurePosixPath(location)
+        if (not location.startswith("node_modules/") or
+                not re.fullmatch(r"[A-Za-z0-9._@/-]+", location) or
+                any(part in (".", "..") for part in path.parts)):
+            bb.fatal("Invalid npm dependency path: %s" % location)
+        url = package.get("resolved", "")
+        parsed = urllib.parse.urlsplit(url)
+        if parsed.scheme != "https" or parsed.netloc != "registry.npmjs.org" or parsed.query or parsed.fragment or ";" in url:
+            bb.fatal("Invalid npm dependency URL: %s" % url)
+        integrity = package.get("integrity", "")
+        if not integrity.startswith("sha512-"):
+            bb.fatal("Missing SHA-512 checksum for npm dependency: %s" % location)
+        try:
+            checksum = base64.b64decode(integrity[7:], validate=True)
+        except ValueError:
+            bb.fatal("Invalid npm dependency checksum: %s" % location)
+        if len(checksum) != 64:
+            bb.fatal("Invalid npm dependency checksum length: %s" % location)
+        d.appendVar("SRC_URI", " %s;name=dependency%d;downloadfilename=msb-%s-%d.tgz;subdir=${BP}/%s;striplevel=1;sha512sum=%s" %
+                    (url, index, d.getVar("PV"), index, location, checksum.hex()))
+}
+
+python do_unpack:append() {
+    import shutil
+    source = d.getVar("S")
+    shutil.copyfile(os.path.join(source, "npm-shrinkwrap_4.1.0.json"),
+                    os.path.join(source, "npm-shrinkwrap.json"))
+}
 
 inherit npm
 

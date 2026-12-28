@@ -10,7 +10,7 @@ SRC_URI += "file://microservicebus-node-init.service \
             file://dot.bashrc \
             "
 
-S = "${WORKDIR}"
+S = "${UNPACKDIR}"
 
 SYSTEMD_PACKAGES = "${PN}"
 
@@ -31,27 +31,27 @@ FILES:${PN} += "${systemd_system_unitdir}/microservicebus-node-init.service \
 do_install() {
 
     # Replace parameters in script
-    sed -i -e 's:@MSB_NODE_USER@:${MSB_NODE_USER}:g' ${WORKDIR}/microservicebus-node-init.sh
-    sed -i -e 's:@MSB_NODE_GROUP@:${MSB_NODE_GROUP}:g' ${WORKDIR}/microservicebus-node-init.sh
-    sed -i -e 's:@MSB_HOME_DIR_PATH@:${MSB_HOME_DIR_PATH}:g' ${WORKDIR}/microservicebus-node-init.sh
-    sed -i -e 's:@IOTEDGE@:${IOTEDGE}:g' ${WORKDIR}/microservicebus-node-init.sh
+    sed -i -e 's:@MSB_NODE_USER@:${MSB_NODE_USER}:g' ${UNPACKDIR}/microservicebus-node-init.sh
+    sed -i -e 's:@MSB_NODE_GROUP@:${MSB_NODE_GROUP}:g' ${UNPACKDIR}/microservicebus-node-init.sh
+    sed -i -e 's:@MSB_HOME_DIR_PATH@:${MSB_HOME_DIR_PATH}:g' ${UNPACKDIR}/microservicebus-node-init.sh
+    sed -i -e 's:@IOTEDGE@:${IOTEDGE}:g' ${UNPACKDIR}/microservicebus-node-init.sh
 
     # Install service file
     install -d ${D}${systemd_system_unitdir}
-    install -m 0644 ${WORKDIR}/microservicebus-node-init.service ${D}${systemd_system_unitdir}
+    install -m 0644 ${UNPACKDIR}/microservicebus-node-init.service ${D}${systemd_system_unitdir}
 
     # Install script
     install -d ${D}${bindir}
-    install -m 0550 ${WORKDIR}/microservicebus-node-init.sh ${D}${bindir}/
+    install -m 0550 ${UNPACKDIR}/microservicebus-node-init.sh ${D}${bindir}/
 
     # Install bashrc file
-    sed -i -e 's:@RAUC_BUNDLE_VERSION@:${RAUC_BUNDLE_VERSION}:g' ${WORKDIR}/dot.bashrc
+    sed -i -e 's:@RAUC_BUNDLE_VERSION@:${RAUC_BUNDLE_VERSION}:g' ${UNPACKDIR}/dot.bashrc
     
     install -d ${D}${sysconfdir}
     install -d ${D}${sysconfdir}/skel/
     #install -d ${D}${ROOT_HOME}/
-    install -m 0755 ${WORKDIR}/dot.bashrc ${D}${sysconfdir}/skel/
-    #install -m 0755 ${WORKDIR}/dot.bashrc ${D}${ROOT_HOME}/
+    install -m 0755 ${UNPACKDIR}/dot.bashrc ${D}${sysconfdir}/skel/
+    #install -m 0755 ${UNPACKDIR}/dot.bashrc ${D}${ROOT_HOME}/
     
 }
 
